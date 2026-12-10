@@ -5,8 +5,8 @@ Komplett statisch: kein Build-Schritt, kein Server-Code, keine Installation.
 
 ## Funktionen
 
-- **Live-Editor** (CodeMirror) mit Auto-Ausführen, Strg+Enter, Autosave im Browser
-- **8 Beispiele** in der Galerie, ausführlich auf Deutsch kommentiert:
+- **Live-Editor** (Monaco, der Editor aus VS Code) mit **IntelliSense** für three.js, Addons und lil-gui: Autovervollständigung, Parameter-Hinweise, Doku beim Drüberfahren. Dazu Auto-Ausführen, Strg+Enter und Autosave im Browser
+- **8 Beispiele** in der Galerie (englischer Code ohne Kommentare):
   1. Hallo Würfel: Szene, Kamera, Renderer
   2. Licht & Schatten: Lichttypen, Schatten, OrbitControls
   3. PBR-Materialien: Roughness/Metalness-Raster mit Reglern (Brücke zum Principled BSDF)
@@ -57,6 +57,7 @@ Zwei Ausnahmen nutzen automatisch das CDN (jsDelivr), brauchen also Internet:
 - **Eigene Dateien für alle** (Modelle, HDRIs, Texturen) in `assets/` legen und im Code mit
   `sandbox.asset('pfad/datei.glb')` laden. Herkunft und Lizenzen der mitgelieferten Dateien: [`assets/CREDITS.md`](assets/CREDITS.md).
 - **Erlaubte Imports:** `SOURCES` oben in [`js/app.js`](js/app.js) (Import Map für lokal und CDN).
+- **IntelliSense-Typen** stammen aus `@types/three` (gleiche Version wie three.js) und stecken gebündelt in `vendor/types/types.js`. Neu erzeugen mit [`tools/build-types.ps1`](tools/build-types.ps1) (Anleitung oben in der Datei).
 - **three.js-Version wechseln:** neues npm-Paket herunterladen, `build/three.module.js` und
   `examples/jsm/` nach `vendor/three/` kopieren und `THREE_VERSION` in `app.js` anpassen.
 
@@ -68,7 +69,8 @@ sandbox/
 ├── css/style.css     Layout und Theme (hell/dunkel automatisch)
 ├── js/app.js         Editor, Vorschau, Konsole, Drag & Drop, Teilen
 ├── js/examples.js    Galerie-Beispiele
-├── vendor/           three.js 0.170.0, lil-gui 0.20.0, CodeMirror 5.65.16 (mit Lizenzen)
+├── vendor/           three.js 0.170.0, lil-gui 0.20.0, Monaco 0.52.2, three.js-Typen (mit Lizenzen)
 ├── assets/           HDRIs und Helm-Modell für die Beispiele
+├── tools/            Skript zum Neu-Erzeugen der IntelliSense-Typen
 └── serve.ps1         Mini-Webserver für Windows
 ```

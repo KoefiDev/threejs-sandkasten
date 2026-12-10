@@ -7,7 +7,6 @@
   <meta name="description" content="Ein Spielplatz für 3D im Web: three.js-Code schreiben und sofort sehen.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10z' fill='%23ff7a45'/%3E%3Cpath d='M16 3v26M4 10l12 7 12-7' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
 
-  <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -62,7 +61,7 @@
     <section class="pane pane-editor" aria-label="Code-Editor">
       <div class="pane-head">
         <span class="file-tab"><span class="dot" id="dirty-dot" hidden></span><span id="doc-title">main.js</span></span>
-        <span class="pane-hint">Strg+Enter = Ausführen · Strg+/ = Kommentar</span>
+        <span class="pane-hint">Strg+Enter = Ausführen · Strg+Leertaste = Vorschläge</span>
       </div>
       <div class="editor-host" id="editor"></div>
     </section>
@@ -127,6 +126,9 @@
         <tr><td><kbd>Strg</kbd> + <kbd>S</kbd></td><td>Speichern (im Browser)</td></tr>
         <tr><td><kbd>Strg</kbd> + <kbd>/</kbd></td><td>Zeile ein-/auskommentieren</td></tr>
         <tr><td><kbd>Strg</kbd> + <kbd>Z</kbd></td><td>Rückgängig</td></tr>
+        <tr><td><kbd>Strg</kbd> + <kbd>Leertaste</kbd></td><td>Vorschläge anzeigen (IntelliSense)</td></tr>
+        <tr><td>Maus über einem Namen</td><td>Doku und Parameter anzeigen</td></tr>
+        <tr><td><kbd>F1</kbd></td><td>Alle Editor-Befehle</td></tr>
       </table>
 
       <h3>Imports, die funktionieren</h3>
@@ -165,13 +167,8 @@ const tex = await sandbox.getFile('png');  // newest .png</pre>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="vendor/codemirror/codemirror.js"></script>
-  <script src="vendor/codemirror/mode/javascript/javascript.js"></script>
-  <script src="vendor/codemirror/addon/edit/matchbrackets.js"></script>
-  <script src="vendor/codemirror/addon/edit/closebrackets.js"></script>
-  <script src="vendor/codemirror/addon/comment/comment.js"></script>
-  <script src="vendor/codemirror/addon/search/searchcursor.js"></script>
-  <script src="vendor/codemirror/addon/selection/active-line.js"></script>
+  <script src="vendor/monaco/vs/loader.js"></script>
+  <script src="vendor/types/types.js"></script>
   <script src="js/examples.js"></script>
   <script src="js/app.js"></script>
 </body>

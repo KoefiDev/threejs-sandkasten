@@ -72,44 +72,170 @@
     files: [],         // { name, buffer }
     frame: null,
     lineOffset: 0,
-    errorLines: [],
     errorCount: 0
   };
 
-  // ---------- Editor ----------
-  var editor = CodeMirror($('#editor'), {
-    value: '',
-    mode: 'javascript',
-    theme: 'sandbox',
-    lineNumbers: true,
-    tabSize: 2,
-    indentUnit: 2,
-    smartIndent: true,
-    matchBrackets: true,
-    autoCloseBrackets: true,
-    styleActiveLine: true,
-    lineWrapping: false,
-    extraKeys: {
-      'Ctrl-Enter': function () { run(); },
-      'Cmd-Enter': function () { run(); },
-      'Ctrl-S': function () { save(true); },
-      'Cmd-S': function () { save(true); },
-      'Ctrl-/': 'toggleComment',
-      'Cmd-/': 'toggleComment',
-      'Tab': function (cm) {
-        if (cm.somethingSelected()) cm.indentSelection('add');
-        else cm.replaceSelection('  ', 'end');
-      },
-      'Shift-Tab': function (cm) { cm.indentSelection('subtract'); }
-    }
-  });
+  // ---------- Editor (Monaco, the editor from VS Code) ----------
+  // Monaco loads asynchronously; until then `editor` is null and start()
+  // has not run yet. The small adapter below is all the app talks to.
 
+  // Type declarations for the sandbox's own global (shows up in IntelliSense)
+  var SANDBOX_DTS = [
+    'declare const sandbox: {',
+    '  /** Waits for the newest file with this extension (dropped into the preview) and returns a URL for it. */',
+    '  getFile(extension: string): Promise<string>;',
+    '  /** Shorthand for sandbox.getFile(\'glb\'): waits for a .glb model and returns a URL for it. */',
+    '  getModel(): Promise<string>;',
+    '  /** URL of a file in the sandbox\'s assets/ folder, e.g. sandbox.asset(\'textures/equirectangular/venice_sunset_1k.hdr\'). */',
+    '  asset(path: string): string;',
+    '  /** Names of all files dropped into the preview. */',
+    '  readonly files: string[];',
+    '};'
+  ].join('\n');
+
+  var editor = null;
   var silent = false; // true while code is set programmatically
+
   function setCode(code) {
     silent = true;
-    editor.setValue(code);
-    editor.clearHistory();
+    editor.setValue(code); // also resets the undo history
     silent = false;
+  }
+
+  function initEditor(done) {
+    // absolute path: the IntelliSense web worker resolves it from its own location
+    window.require.config({ paths: { vs: abs('vendor/monaco/vs') } });
+    // German UI texts for menus and tooltips, then the editor itself
+    window.require(['vs/nls.messages.de'], function () {
+      window.require(['vs/editor/editor.main'], function () { createEditor(); done(); });
+    }, function () {
+      window.require(['vs/editor/editor.main'], function () { createEditor(); done(); });
+    });
+  }
+
+  function createEditor() {
+    var ts = monaco.languages.typescript;
+    var js = ts.javascriptDefaults;
+    js.setCompilerOptions({
+      target: ts.ScriptTarget.ESNext,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeJs,
+      allowJs: true,
+      checkJs: false,              // type errors would be too noisy for beginners
+      allowNonTsExtensions: true,
+      lib: ['esnext', 'dom', 'dom.iterable']
+    });
+    js.setDiagnosticsOptions({
+      noSemanticValidation: false,
+      noSyntaxValidation: false,
+      diagnosticCodesToIgnore: [1375, 1378, 80001, 80005, 7016] // top-level await, CommonJS hints, untyped modules
+    });
+    js.setEagerModelSync(true);
+
+    var types = window.SANDBOX_TYPES || {};
+    Object.keys(types).forEach(function (path) { js.addExtraLib(types[path], path); });
+    js.addExtraLib(SANDBOX_DTS, 'file:///sandbox-globals.d.ts');
+
+    defineThemes();
+    var dark = window.matchMedia('(prefers-color-scheme: dark)');
+    function themeName() { return dark.matches ? 'sandbox-dark' : 'sandbox-light'; }
+    if (dark.addEventListener) dark.addEventListener('change', function () { monaco.editor.setTheme(themeName()); });
+
+    var model = monaco.editor.createModel('', 'javascript', monaco.Uri.parse('file:///main.js'));
+    var ed = monaco.editor.create($('#editor'), {
+      model: model,
+      theme: themeName(),
+      automaticLayout: true,
+      fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-code'),
+      fontSize: 13.5,
+      lineHeight: 22,
+      tabSize: 2,
+      insertSpaces: true,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      fixedOverflowWidgets: true,
+      renderLineHighlight: 'line',
+      quickSuggestions: { other: true, comments: false, strings: false },
+      suggest: { showWords: false },
+      padding: { top: 8 }
+    });
+
+    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { run(); });
+    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () { save(true); });
+
+    var errorDecorations = ed.createDecorationsCollection();
+
+    editor = {
+      getValue: function () { return model.getValue(); },
+      setValue: function (code) { model.setValue(code); },
+      onChange: function (fn) { model.onDidChangeContent(fn); },
+      lineCount: function () { return model.getLineCount(); },
+      scrollToTop: function () { ed.setScrollTop(0); ed.setPosition({ lineNumber: 1, column: 1 }); },
+      goToLine: function (line) {
+        ed.revealLineInCenter(line);
+        ed.setPosition({ lineNumber: line, column: 1 });
+        ed.focus();
+      },
+      // Runtime errors: red line + squiggle with the message on hover
+      markError: function (line, message) {
+        var current = errorDecorations.getRanges().map(function (r) {
+          return { range: r, options: { isWholeLine: true, className: 'error-line', linesDecorationsClassName: 'error-line-gutter' } };
+        });
+        current.push({ range: new monaco.Range(line, 1, line, 1), options: { isWholeLine: true, className: 'error-line', linesDecorationsClassName: 'error-line-gutter' } });
+        errorDecorations.set(current);
+        var markers = monaco.editor.getModelMarkers({ owner: 'runtime' });
+        markers.push({
+          severity: monaco.MarkerSeverity.Error,
+          message: message,
+          startLineNumber: line, startColumn: model.getLineFirstNonWhitespaceColumn(line) || 1,
+          endLineNumber: line, endColumn: model.getLineMaxColumn(line)
+        });
+        monaco.editor.setModelMarkers(model, 'runtime', markers);
+      },
+      clearErrors: function () {
+        errorDecorations.clear();
+        monaco.editor.setModelMarkers(model, 'runtime', []);
+      }
+    };
+  }
+
+  function defineThemes() {
+    monaco.editor.defineTheme('sandbox-dark', {
+      base: 'vs-dark', inherit: true,
+      rules: [
+        { token: 'comment', foreground: '6f7380', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'ff8fc8' },
+        { token: 'string', foreground: '9fdc8c' },
+        { token: 'number', foreground: 'ffb46b' },
+        { token: 'type', foreground: '7cb7ff' }
+      ],
+      colors: {
+        'editor.background': '#16171a',
+        'editorGutter.background': '#16171a',
+        'editor.lineHighlightBackground': '#ffffff08',
+        'editorLineNumber.foreground': '#4f525b',
+        'editorCursor.foreground': '#ff7a45',
+        'editor.selectionBackground': '#ff7a4538'
+      }
+    });
+    monaco.editor.defineTheme('sandbox-light', {
+      base: 'vs', inherit: true,
+      rules: [
+        { token: 'comment', foreground: '8a8578', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'b42e7a' },
+        { token: 'string', foreground: '2d7d46' },
+        { token: 'number', foreground: 'b35c00' },
+        { token: 'type', foreground: '1f5fbf' }
+      ],
+      colors: {
+        'editor.background': '#fbfaf8',
+        'editorGutter.background': '#fbfaf8',
+        'editor.lineHighlightBackground': '#00000008',
+        'editorLineNumber.foreground': '#a8a49c',
+        'editorCursor.foreground': '#1d1c1a',
+        'editor.selectionBackground': '#e8622c2e'
+      }
+    });
   }
 
   // ---------- Bridge (runs INSIDE the preview page) ----------
@@ -289,6 +415,7 @@
 
   // ---------- Run ----------
   function run() {
+    if (!editor) return; // editor still loading
     clearErrors();
     clearConsole(true);
     setStatus('loading', 'Läuft …');
@@ -339,10 +466,7 @@
         if (l2 >= 1 && l2 <= editor.lineCount()) line = l2;
       }
     }
-    if (line) {
-      var h = editor.addLineClass(line - 1, 'background', 'cm-error-line');
-      state.errorLines.push(h);
-    }
+    if (line) editor.markError(line, d.message);
     setStatus('error', 'Fehler');
     addLog('error', d.message, line, explain(d.message));
   }
@@ -364,8 +488,7 @@
   }
 
   function clearErrors() {
-    state.errorLines.forEach(function (h) { editor.removeLineClass(h, 'background', 'cm-error-line'); });
-    state.errorLines = [];
+    editor.clearErrors();
   }
 
   // ---------- Status // ---------- Status & Konsole ---------- console ----------
@@ -399,9 +522,7 @@
       var btn = el('button', 'log-line', 'Zeile ' + line);
       btn.title = 'Zur Zeile springen';
       btn.addEventListener('click', function () {
-        editor.focus();
-        editor.setCursor({ line: line - 1, ch: 0 });
-        editor.scrollIntoView({ line: line - 1, ch: 0 }, 80);
+        editor.goToLine(line);
       });
       row.appendChild(btn);
     }
@@ -449,13 +570,14 @@
   }
 
   function openExample(id, opts) {
+    if (!editor) return;
     opts = opts || {};
     var ex = findExample(id);
     if (!ex) return;
     if (!opts.force && isDirtyAgainstAll() && !confirm('Deine Änderungen gehen verloren. Trotzdem "' + ex.title + '" öffnen?')) return;
     state.exampleId = id;
     setCode(ex.code);
-    editor.scrollTo(0, 0);
+    editor.scrollToTop();
     updateTitle();
     save();
     run();
@@ -518,18 +640,19 @@
 
   // ---------- Saving ----------
   function save(announce) {
+    if (!editor) return;
     store({ exampleId: state.exampleId, code: editor.getValue(), autoRun: state.autoRun });
     if (announce) toast('Im Browser gespeichert');
   }
   var saveSoon = debounce(save, 500);
   var runSoon = debounce(function () { if (state.autoRun) run(); }, AUTORUN_DELAY);
 
-  editor.on('change', function () {
+  function onEditorChange() {
     updateTitle();
     if (silent) return;
     saveSoon();
     runSoon();
-  });
+  }
 
   $('#btn-run').addEventListener('click', run);
   var chkAuto = $('#chk-auto');
@@ -539,6 +662,7 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return; // already handled inside the editor
     var mod = e.ctrlKey || e.metaKey;
     if (mod && e.key === 'Enter') { e.preventDefault(); run(); }
     if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); save(true); }
@@ -714,7 +838,6 @@
     function setWidth(pct) {
       pct = Math.min(80, Math.max(20, pct));
       document.documentElement.style.setProperty('--editor-width', pct + '%');
-      editor.refresh();
       try { localStorage.setItem(STORAGE_KEY + ':split', String(pct)); } catch (e) { /* ignore */ }
     }
     try {
@@ -801,5 +924,9 @@
     openExample(EXAMPLES[0].id, { force: true });
   }
 
-  start();
+  setStatus('loading', 'Editor lädt …');
+  initEditor(function () {
+    editor.onChange(onEditorChange);
+    start();
+  });
 })();

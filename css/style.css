@@ -226,27 +226,9 @@ body.resizing iframe { pointer-events: none; }
 
 /* ---------- Editor ---------- */
 .editor-host { flex: 1; min-height: 0; position: relative; }
-.editor-host .CodeMirror { position: absolute; inset: 0; height: auto; }
-
-.cm-s-sandbox.CodeMirror { background: var(--ed-bg); color: var(--tk-var); font-family: var(--font-code); font-size: 13.5px; line-height: 1.6; }
-.cm-s-sandbox .CodeMirror-gutters { background: var(--ed-gutter); border-right: 1px solid var(--border); }
-.cm-s-sandbox .CodeMirror-linenumber { color: var(--ed-line); padding: 0 10px 0 6px; }
-.cm-s-sandbox .CodeMirror-cursor { border-left: 2px solid var(--ed-cursor); }
-.cm-s-sandbox .CodeMirror-selected, .cm-s-sandbox.CodeMirror-focused .CodeMirror-selected { background: var(--ed-select); }
-.cm-s-sandbox .CodeMirror-line::selection, .cm-s-sandbox .CodeMirror-line > span::selection, .cm-s-sandbox .CodeMirror-line > span > span::selection { background: var(--ed-select); }
-.cm-s-sandbox .CodeMirror-activeline-background { background: var(--ed-active); }
-.cm-s-sandbox .CodeMirror-matchingbracket { color: var(--accent) !important; text-decoration: underline; }
-.cm-s-sandbox .cm-comment { color: var(--tk-comment); font-style: italic; }
-.cm-s-sandbox .cm-keyword { color: var(--tk-keyword); }
-.cm-s-sandbox .cm-string, .cm-s-sandbox .cm-string-2 { color: var(--tk-string); }
-.cm-s-sandbox .cm-number { color: var(--tk-number); }
-.cm-s-sandbox .cm-def { color: var(--tk-def); }
-.cm-s-sandbox .cm-property { color: var(--tk-prop); }
-.cm-s-sandbox .cm-variable, .cm-s-sandbox .cm-variable-2 { color: var(--tk-var); }
-.cm-s-sandbox .cm-variable-3, .cm-s-sandbox .cm-type { color: var(--tk-def); }
-.cm-s-sandbox .cm-atom { color: var(--tk-atom); }
-.cm-s-sandbox .cm-operator { color: var(--text-muted); }
-.cm-s-sandbox .cm-error-line { background: var(--err-soft); box-shadow: inset 3px 0 0 var(--err); }
+.editor-host .monaco-editor { position: absolute !important; inset: 0; }
+.error-line { background: var(--err-soft); }
+.error-line-gutter { background: var(--err); width: 3px !important; margin-left: 3px; }
 
 /* ---------- Preview ---------- */
 .status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
