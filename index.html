@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>three.js Sandkasten</title>
+  <meta name="description" content="Ein Spielplatz für 3D im Web: three.js-Code schreiben und sofort sehen.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10z' fill='%23ff7a45'/%3E%3Cpath d='M16 3v26M4 10l12 7 12-7' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10z" class="brand-fill"/><path d="M16 3v26M4 10l12 7 12-7" class="brand-line"/></svg>
+      <span>three.js <strong>Sandkasten</strong></span>
+    </div>
+
+    <button class="btn" id="btn-gallery" title="Beispiel-Galerie öffnen">
+      <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+      <span>Beispiele</span>
+    </button>
+
+    <div class="spacer"></div>
+
+    <button class="btn btn-primary" id="btn-run" title="Ausführen (Strg+Enter)">
+      <svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" class="fill"/></svg>
+      <span>Ausführen</span>
+    </button>
+    <label class="toggle" title="Automatisch neu laden, kurz nachdem du aufhörst zu tippen">
+      <input type="checkbox" id="chk-auto">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      <span class="toggle-label">Auto</span>
+    </label>
+
+    <div class="divider"></div>
+
+    <button class="btn btn-icon" id="btn-reset" title="Beispiel zurücksetzen">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
+      <span class="label-wide">Zurücksetzen</span>
+    </button>
+    <button class="btn btn-icon" id="btn-model" title=".glb-Modell laden (oder in die Vorschau ziehen)">
+      <svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12 4 7.5M12 12v9"/></svg>
+      <span class="label-wide">Modell</span>
+    </button>
+    <button class="btn btn-icon" id="btn-share" title="Link mit deinem Code kopieren">
+      <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+      <span class="label-wide">Teilen</span>
+    </button>
+    <button class="btn btn-icon" id="btn-download" title="Als eigenständige HTML-Datei speichern">
+      <svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+      <span class="label-wide">HTML</span>
+    </button>
+    <button class="btn btn-icon" id="btn-help" title="Hilfe &amp; Tastenkürzel">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>
+    </button>
+    <input type="file" id="file-input" accept=".glb,.hdr,.png,.jpg,.jpeg,.webp" multiple hidden>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="pane pane-editor" aria-label="Code-Editor">
+      <div class="pane-head">
+        <span class="file-tab"><span class="dot" id="dirty-dot" hidden></span><span id="doc-title">main.js</span></span>
+        <span class="pane-hint">Strg+Enter = Ausführen · Strg+/ = Kommentar</span>
+      </div>
+      <div class="editor-host" id="editor"></div>
+    </section>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Breite anpassen" tabindex="0"></div>
+
+    <section class="pane pane-preview" aria-label="Vorschau">
+      <div class="pane-head">
+        <span class="status" id="status"><span class="status-dot"></span><span id="status-text">Bereit</span></span>
+        <span class="files" id="files-list"></span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-icon" id="btn-fullscreen" title="Vollbild">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="preview-host" id="preview-host">
+        <div class="drop-layer" id="drop-layer">
+          <div class="drop-card">
+            <svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12 4 7.5M12 12v9"/></svg>
+            <strong>Datei hier loslassen</strong>
+            <span>.glb aus Blender, .hdr-Umgebung oder Textur</span>
+          </div>
+        </div>
+      </div>
+      <div class="console" id="console">
+        <div class="console-head">
+          <button class="console-toggle" id="btn-console" aria-expanded="true">
+            <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            Konsole <span class="badge" id="console-count" hidden>0</span>
+          </button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost btn-small" id="btn-console-clear">Leeren</button>
+        </div>
+        <div class="console-body" id="console-body" role="log" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Gallery -->
+  <dialog class="modal modal-wide" id="gallery">
+    <div class="modal-head">
+      <h2>Beispiele</h2>
+      <p>Wähle eine Szene als Startpunkt, nimm sie auseinander, mach sie kaputt und wieder ganz.</p>
+      <button class="btn btn-ghost btn-icon modal-close" data-close title="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </dialog>
+
+  <!-- Help -->
+  <dialog class="modal" id="help">
+    <div class="modal-head">
+      <h2>Hilfe</h2>
+      <button class="btn btn-ghost btn-icon modal-close" data-close title="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="help-body">
+      <h3>So funktioniert's</h3>
+      <p>Links steht ganz normales JavaScript (als ES-Modul). Rechts läuft es in einer eigenen kleinen Seite. Mit <b>Auto</b> lädt die Vorschau neu, sobald du kurz aufhörst zu tippen. Dein Code wird automatisch im Browser gespeichert.</p>
+
+      <h3>Tastenkürzel</h3>
+      <table class="keys">
+        <tr><td><kbd>Strg</kbd> + <kbd>Enter</kbd></td><td>Ausführen</td></tr>
+        <tr><td><kbd>Strg</kbd> + <kbd>S</kbd></td><td>Speichern (im Browser)</td></tr>
+        <tr><td><kbd>Strg</kbd> + <kbd>/</kbd></td><td>Zeile ein-/auskommentieren</td></tr>
+        <tr><td><kbd>Strg</kbd> + <kbd>Z</kbd></td><td>Rückgängig</td></tr>
+      </table>
+
+      <h3>Imports, die funktionieren</h3>
+<pre>import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import GUI from 'lil-gui';</pre>
+      <p>Alles unter <code>three/addons/…</code> entspricht dem Ordner <code>examples/jsm</code> von three.js (Version <span id="three-version"></span>).</p>
+
+      <h3>Eigene Dateien</h3>
+      <p>Zieh eine Datei in die Vorschau oder nutze den Button <b>Modell</b>. Im Code holst du sie so:</p>
+<pre>const url = await sandbox.getModel();      // newest .glb
+const hdr = await sandbox.getFile('hdr');  // newest .hdr
+const tex = await sandbox.getFile('png');  // newest .png</pre>
+      <p>Dateien bleiben nur in diesem Tab und werden nirgends hochgeladen. Ein geteilter Link enthält nur den Code, keine Modelle.</p>
+      <p>Dateien, die im Ordner <code>assets/</code> des Sandkastens liegen (z.B. vom Workshop-Leiter vorbereitet), lädst du mit:</p>
+<pre>const url = sandbox.asset('textures/equirectangular/venice_sunset_1k.hdr');</pre>
+
+      <h3>Blender → three.js</h3>
+      <ul>
+        <li><b>Datei → Export → glTF 2.0</b>, Format <b>glTF Binary (.glb)</b></li>
+        <li>Vorher <b>Strg+A → All Transforms</b> anwenden</li>
+        <li>Principled BSDF wird zu <code>MeshStandardMaterial</code> bzw. <code>MeshPhysicalMaterial</code>. Prozedurale Node-Setups vorher zu Texturen <b>baken</b></li>
+        <li>1 Blender-Einheit = 1 three.js-Einheit (= 1 Meter)</li>
+        <li>Objektnamen aus dem Outliner findest du im Code mit <code>gltf.scene.getObjectByName('…')</code></li>
+      </ul>
+
+      <h3>Nachschlagen</h3>
+      <ul>
+        <li><a href="https://threejs.org/docs/" target="_blank" rel="noopener">three.js-Dokumentation</a></li>
+        <li><a href="https://threejs.org/examples/" target="_blank" rel="noopener">Offizielle Beispiele</a> (Quellcode über den &lt;/&gt;-Button)</li>
+        <li><a href="https://polyhaven.com/hdris" target="_blank" rel="noopener">Poly Haven</a>: kostenlose HDRIs und Texturen</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="vendor/codemirror/codemirror.js"></script>
+  <script src="vendor/codemirror/mode/javascript/javascript.js"></script>
+  <script src="vendor/codemirror/addon/edit/matchbrackets.js"></script>
+  <script src="vendor/codemirror/addon/edit/closebrackets.js"></script>
+  <script src="vendor/codemirror/addon/comment/comment.js"></script>
+  <script src="vendor/codemirror/addon/search/searchcursor.js"></script>
+  <script src="vendor/codemirror/addon/selection/active-line.js"></script>
+  <script src="js/examples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
