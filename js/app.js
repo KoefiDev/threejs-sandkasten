@@ -160,7 +160,7 @@
       padding: { top: 8 }
     });
 
-    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { run(); });
+    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () { runManual(); });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () { save(true); });
 
     var errorDecorations = ed.createDecorationsCollection();
@@ -301,6 +301,9 @@
       }
       post({ type: 'error', message: e.message || String(e.error), line: e.lineno, col: e.colno, stack: e.error && e.error.stack });
     }, true);
+    // GPU overload (too many lights, huge shadow maps, ...): the browser kills the WebGL context
+    window.addEventListener('webglcontextlost', function () { post({ type: 'context-lost' }); }, true);
+
     window.addEventListener('unhandledrejection', function (e) {
       var x = e.reason;
       var msg = x && x.message ? x.message : String(x);
@@ -414,6 +417,13 @@
   }
 
   // ---------- Run ----------
+  // Explicit runs (button, Ctrl+Enter) lift the crash guard
+  function runManual() {
+    setCrashed(false);
+    state.autoRunBlocked = false;
+    run();
+  }
+
   function run() {
     if (!editor) return; // editor still loading
     clearErrors();
@@ -444,13 +454,34 @@
     if (d.type === 'ready') {
       e.source.postMessage({ __sandbox: true, type: 'files', files: state.files }, '*');
     } else if (d.type === 'console') {
-      addLog(d.level, d.text);
+      addLog(d.level, d.text, null, d.level === 'error' ? explain(d.text) : '');
     } else if (d.type === 'error') {
       reportError(d);
     } else if (d.type === 'file-picked') {
       addFileData(d.name, d.buffer, false);
+    } else if (d.type === 'context-lost') {
+      onContextLost();
     }
   });
+
+  // ---------- Crash guard ----------
+  // After a GPU crash, browsers may block WebGL for the page. Re-running the
+  // same code on reload would crash again, so remember it and don't auto-run.
+  var CRASH_KEY = STORAGE_KEY + ':crashed';
+  function setCrashed(v) {
+    try { v ? localStorage.setItem(CRASH_KEY, '1') : localStorage.removeItem(CRASH_KEY); } catch (e) { /* ignore */ }
+  }
+  function wasCrashed() {
+    try { return localStorage.getItem(CRASH_KEY) === '1'; } catch (e) { return false; }
+  }
+  function onContextLost() {
+    setCrashed(true);
+    state.autoRunBlocked = true;
+    setStatus('error', 'Grafikkarte überlastet');
+    addLog('error', 'WebGL-Kontext verloren: Die Grafikkarte war mit der Szene überlastet.', null,
+      'Häufige Ursachen: sehr viele Lichter (v.a. RectAreaLight oder Lichter mit Schatten) oder riesige Schatten-Auflösungen. ' +
+      'Code anpassen und dann manuell ausführen. Meldet der Browser danach „context could not be created“: Tab schließen und neu öffnen, notfalls den Browser neu starten.');
+  }
 
   function reportError(d) {
     var line = null;
@@ -467,6 +498,7 @@
       }
     }
     if (line) editor.markError(line, d.message);
+    if (/WebGL context/i.test(d.message)) { setCrashed(true); state.autoRunBlocked = true; }
     setStatus('error', 'Fehler');
     addLog('error', d.message, line, explain(d.message));
   }
@@ -484,6 +516,8 @@
     if (/already been declared/.test(msg)) return 'Eine Variable mit diesem Namen gibt es schon – anderen Namen wählen.';
     if (/Assignment to constant/.test(msg)) return 'Mit const angelegte Variablen kann man nicht neu zuweisen – let verwenden.';
     if (/Failed to fetch|NetworkError|404/.test(msg)) return 'Datei nicht gefunden oder keine Internetverbindung.';
+    if (/WebGL context|context loss/i.test(msg)) return 'Der Browser hat WebGL für diese Seite blockiert, meist nach einer Überlastung. Tab schließen und neu öffnen, notfalls den Browser neu starten.';
+    if (/Shader Error|VALIDATE_STATUS/.test(msg)) return 'Die Grafikkarte kann den Shader nicht bauen – oft zu viele Lichter auf einmal.';
     return '';
   }
 
@@ -580,6 +614,8 @@
     editor.scrollToTop();
     updateTitle();
     save();
+    setCrashed(false);
+    state.autoRunBlocked = false;
     run();
   }
 
@@ -645,7 +681,7 @@
     if (announce) toast('Im Browser gespeichert');
   }
   var saveSoon = debounce(save, 500);
-  var runSoon = debounce(function () { if (state.autoRun) run(); }, AUTORUN_DELAY);
+  var runSoon = debounce(function () { if (state.autoRun && !state.autoRunBlocked) run(); }, AUTORUN_DELAY);
 
   function onEditorChange() {
     updateTitle();
@@ -654,7 +690,7 @@
     runSoon();
   }
 
-  $('#btn-run').addEventListener('click', run);
+  $('#btn-run').addEventListener('click', function () { runManual(); });
   var chkAuto = $('#chk-auto');
   chkAuto.addEventListener('change', function () {
     state.autoRun = chkAuto.checked;
@@ -664,7 +700,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.defaultPrevented) return; // already handled inside the editor
     var mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key === 'Enter') { e.preventDefault(); run(); }
+    if (mod && e.key === 'Enter') { e.preventDefault(); runManual(); }
     if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); save(true); }
   });
 
@@ -894,6 +930,15 @@
     chkAuto.checked = state.autoRun;
     clearConsole();
 
+    // ?reset in the URL: ignore the saved draft and start fresh
+    if (/[?&]reset\b/.test(location.search)) {
+      setCrashed(false);
+      history.replaceState(null, '', location.pathname + location.hash);
+      openExample(EXAMPLES[0].id, { force: true });
+      toast('Zurückgesetzt – gespeicherter Code wurde verworfen');
+      return;
+    }
+
     var hash = location.hash;
     if (hash.indexOf('#code=') === 0) {
       decodeCode(hash.slice(6)).then(function (code) {
@@ -917,6 +962,15 @@
       state.exampleId = findExample(saved.exampleId) ? saved.exampleId : null;
       setCode(saved.code);
       updateTitle();
+      if (wasCrashed()) {
+        // Last run overloaded the GPU: don't run it again automatically
+        state.autoRunBlocked = true;
+        setStatus('error', 'Nicht ausgeführt');
+        addLog('warn', 'Der letzte Lauf hat die Grafikkarte überlastet. Der Code wurde deshalb nicht automatisch gestartet.', null,
+          'Erst anpassen (z.B. weniger Lichter), dann mit „Ausführen“ starten.');
+        toast('Code nach Absturz nicht automatisch gestartet', 'Trotzdem ausführen', runManual);
+        return;
+      }
       run();
       return;
     }
