@@ -1,6 +1,4 @@
-# Minimal local web server for the sandbox (no installation needed).
-# Start:  powershell -ExecutionPolicy Bypass -File serve.ps1
-# Then open in the browser: http://localhost:8080
+# Usage: powershell -ExecutionPolicy Bypass -File serve.ps1, then open http://localhost:8080
 param([int]$Port = 8080)
 
 $root = $PSScriptRoot

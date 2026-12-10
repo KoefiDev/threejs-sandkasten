@@ -34,7 +34,7 @@ Dann http://localhost:8080 öffnen.
 **Online stellen (empfohlen für den Workshop):** Den Ordner `sandbox/` auf einen beliebigen
 statischen Hoster legen, z.B.
 
-- **GitHub Pages:** Repository anlegen, Ordnerinhalt hochladen, *Settings → Pages → Deploy from branch*
+- **GitHub Pages:** Repository anlegen, Ordnerinhalt hochladen, *Settings > Pages > Deploy from branch*
 - **Netlify Drop:** https://app.netlify.com/drop öffnen und den Ordner hineinziehen
 - Schul-Webspace per FTP
 

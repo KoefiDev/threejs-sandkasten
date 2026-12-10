@@ -1,17 +1,5 @@
-# Bundles the TypeScript definitions that power the editor's IntelliSense
-# into a single script file (vendor/types/types.js).
-#
-# Usage (after extracting the npm packages @types/three and lil-gui):
-#   powershell -ExecutionPolicy Bypass -File tools/build-types.ps1 -TypesThree <path> -LilGui <path>
-#
-#   -TypesThree  folder of the extracted @types/three package (contains index.d.ts)
-#   -LilGui      folder of the extracted lil-gui package (contains dist/lil-gui.esm.d.ts)
-#
-# Path mapping inside the editor's virtual file system:
-#   @types/three/index.d.ts, src/**   -> file:///node_modules/@types/three/...
-#   @types/three/examples/jsm/**      -> file:///node_modules/@types/three/addons/...
-#     (so that  import ... from 'three/addons/...'  resolves like at runtime)
-#   lil-gui/dist/lil-gui.esm.d.ts     -> file:///node_modules/lil-gui/index.d.ts
+# Bundles @types/three and lil-gui typings into vendor/types/types.js for the editor.
+# Usage: powershell -ExecutionPolicy Bypass -File tools/build-types.ps1 -TypesThree <path> -LilGui <path>
 param(
   [Parameter(Mandatory = $true)][string]$TypesThree,
   [Parameter(Mandatory = $true)][string]$LilGui,
@@ -19,7 +7,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# ($PSScriptRoot is not available in param defaults on Windows PowerShell 5.1)
 if (-not $Out) { $Out = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\vendor\types\types.js' }
 $Out = [IO.Path]::GetFullPath($Out)
 $TypesThree = (Resolve-Path $TypesThree).Path

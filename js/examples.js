@@ -165,7 +165,7 @@ addEventListener('resize', () => {
 {
   id: 'pbr-materialien',
   title: 'PBR-Materialien',
-  description: 'Roughness und Metalness im Raster – wie der Principled BSDF in Blender. Mit Reglern.',
+  description: 'Roughness und Metalness im Raster, wie der Principled BSDF in Blender. Mit Reglern.',
   level: 'Einstieg',
   tags: ['Material', 'PBR', 'GUI'],
   colors: ['#5a8dd6', '#2a3f73'],
@@ -257,7 +257,7 @@ addEventListener('resize', () => {
 {
   id: 'fotorealistisch',
   title: 'Fotorealistisch: HDRI & Tone Mapping',
-  description: 'Ein PBR-Modell, beleuchtet von einem echten HDRI. Tone Mapping live umschalten – wie in Blender.',
+  description: 'Ein PBR-Modell, beleuchtet von einem echten HDRI. Tone Mapping live umschalten wie in Blender.',
   level: 'Mittel',
   tags: ['HDRI', 'glTF', 'Rendering'],
   colors: ['#c9773a', '#3d2a4f'],
@@ -284,7 +284,7 @@ controls.minDistance = 1.5;
 controls.maxDistance = 8;
 
 const loading = document.createElement('div');
-loading.textContent = 'Loading HDRI and model …';
+loading.textContent = 'Loading HDRI and model...';
 loading.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;color:#aaa;font:15px system-ui';
 document.body.appendChild(loading);
 
