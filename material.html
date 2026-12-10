@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workshop-Material</title>
+  <meta name="description" content="Stichworte und Links zum 3D-Workshop: fotorealistisches Rendering, three.js und effizientes Arbeiten in Blender.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10z' fill='%23ff7a45'/%3E%3Cpath d='M16 3v26M4 10l12 7 12-7' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/material.css">
+</head>
+<body class="page-material">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10z" class="brand-fill"/><path d="M16 3v26M4 10l12 7 12-7" class="brand-line"/></svg>
+      <span>3D <strong>Workshop</strong></span>
+    </div>
+    <nav class="site-nav" aria-label="Seiten">
+      <a class="btn btn-ghost" href="index.html">Sandkasten</a>
+      <a class="btn btn-ghost" href="material.html" aria-current="page">Material</a>
+    </nav>
+  </header>
+
+  <main class="material">
+    <h1>Material</h1>
+    <nav class="toc" aria-label="Themen">
+      <a href="#rendering">Fotorealistisches Rendering</a>
+      <a href="#threejs">3D im Web mit three.js</a>
+      <a href="#blender">Effizient in Blender</a>
+    </nav>
+
+    <section class="topic" id="rendering">
+      <h2><span class="topic-num">01</span>Fotorealistisches Rendering</h2>
+      <ul class="keywords">
+        <li>PBR &amp; Principled BSDF</li>
+        <li>Base Color · Roughness · Metallic · Normal</li>
+        <li>HDRI als Lichtquelle</li>
+        <li>Dreipunktlicht &amp; Area Lights</li>
+        <li>Cycles vs. EEVEE</li>
+        <li>Samples &amp; Denoising</li>
+        <li>Color Management: AgX &amp; Belichtung</li>
+        <li>Brennweite &amp; Tiefenschärfe</li>
+        <li>Bevel: keine perfekten Kanten</li>
+        <li>Imperfektionen: Kratzer, Staub, Roughness-Variation</li>
+      </ul>
+      <ul class="links">
+        <li><a href="https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html" target="_blank" rel="noopener">Principled BSDF</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://docs.blender.org/manual/en/latest/render/cycles/index.html" target="_blank" rel="noopener">Cycles</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://docs.blender.org/manual/en/latest/render/color_management/index.html" target="_blank" rel="noopener">Color Management</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://physicallybased.info/" target="_blank" rel="noopener">Physically Based</a><span>echte Materialwerte zum Nachschlagen</span></li>
+        <li><a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a><span>HDRIs, Texturen, Modelle – CC0</span></li>
+        <li><a href="https://ambientcg.com/" target="_blank" rel="noopener">ambientCG</a><span>PBR-Texturen – CC0</span></li>
+      </ul>
+    </section>
+
+    <section class="topic" id="threejs">
+      <h2><span class="topic-num">02</span>3D im Web mit three.js</h2>
+      <ul class="keywords">
+        <li>Scene · Camera · Renderer</li>
+        <li>Mesh = Geometry + Material</li>
+        <li>Licht &amp; Schatten</li>
+        <li>Animation Loop</li>
+        <li>glTF / .glb als Austauschformat</li>
+        <li>Environment Map &amp; Tone Mapping</li>
+        <li>OrbitControls</li>
+        <li>Raycasting: Hover &amp; Klick</li>
+        <li>Performance: Draw Calls, InstancedMesh</li>
+        <li>Kompression: Draco, KTX2</li>
+      </ul>
+      <ul class="links">
+        <li><a href="index.html">Sandkasten</a><span>hier ausprobieren</span></li>
+        <li><a href="https://threejs.org/manual/" target="_blank" rel="noopener">three.js Manual</a><span>Einstieg Schritt für Schritt</span></li>
+        <li><a href="https://threejs.org/docs/" target="_blank" rel="noopener">three.js Docs</a><span>alle Klassen nachschlagen</span></li>
+        <li><a href="https://threejs.org/examples/" target="_blank" rel="noopener">three.js Examples</a><span>offizielle Demos mit Quellcode</span></li>
+        <li><a href="https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html" target="_blank" rel="noopener">glTF-Export</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://gltf-viewer.donmccurdy.com/" target="_blank" rel="noopener">glTF Viewer</a><span>.glb schnell prüfen</span></li>
+        <li><a href="https://gltf.report/" target="_blank" rel="noopener">glTF Report</a><span>Dateigröße analysieren &amp; optimieren</span></li>
+      </ul>
+    </section>
+
+    <section class="topic" id="blender">
+      <h2><span class="topic-num">03</span>Effizient in Blender</h2>
+      <ul class="keywords">
+        <li><kbd>F3</kbd> Suche</li>
+        <li><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> + Achse</li>
+        <li><kbd>Shift</kbd>+<kbd>A</kbd> Hinzufügen</li>
+        <li><kbd>Shift</kbd>+<kbd>D</kbd> / <kbd>Alt</kbd>+<kbd>D</kbd> Duplikat / Instanz</li>
+        <li><kbd>Strg</kbd>+<kbd>A</kbd> Transforms anwenden</li>
+        <li><kbd>Q</kbd> Quick Favorites</li>
+        <li><kbd>Strg</kbd>+<kbd>B</kbd> Render Region</li>
+        <li>Pie Menus: <kbd>Z</kbd> <kbd>^</kbd></li>
+        <li>Modifier statt Handarbeit</li>
+        <li>Collections &amp; sinnvolle Namen</li>
+        <li>Asset Browser</li>
+        <li>Geometry Nodes</li>
+      </ul>
+      <ul class="links">
+        <li><a href="https://docs.blender.org/manual/en/latest/interface/keymap/blender_default.html" target="_blank" rel="noopener">Tastenkürzel</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://docs.blender.org/manual/en/latest/modeling/modifiers/index.html" target="_blank" rel="noopener">Modifier</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://docs.blender.org/manual/en/latest/editors/asset_browser.html" target="_blank" rel="noopener">Asset Browser</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://docs.blender.org/manual/en/latest/modeling/geometry_nodes/index.html" target="_blank" rel="noopener">Geometry Nodes</a><span>Blender-Handbuch</span></li>
+        <li><a href="https://extensions.blender.org/" target="_blank" rel="noopener">Blender Extensions</a><span>offizielle Add-ons</span></li>
+        <li><a href="https://studio.blender.org/" target="_blank" rel="noopener">Blender Studio</a><span>Kurse &amp; Produktionsdateien</span></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

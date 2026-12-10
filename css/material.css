@@ -1,0 +1,48 @@
+/* ============================================================
+   Material page (keywords & links)
+   ============================================================ */
+
+body.page-material { overflow: auto; display: block; }
+.page-material .topbar { position: sticky; top: 0; z-index: 10; }
+
+.site-nav { display: flex; gap: 4px; }
+.site-nav a { text-decoration: none; color: var(--text-muted); }
+.site-nav a:hover { color: var(--text); }
+.site-nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); }
+
+.material { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+.material h1 { font-size: 30px; margin: 0 0 12px; letter-spacing: -0.01em; }
+
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.toc a {
+  text-decoration: none; color: var(--text); font-weight: 500;
+  padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+}
+.toc a:hover { border-color: var(--accent); }
+
+.topic {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 22px 24px 24px; margin-bottom: 20px; scroll-margin-top: 72px;
+}
+.topic h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; font-size: 21px; }
+.topic-num { font: 700 14px/1 var(--font-code); color: var(--accent); }
+
+.keywords { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 20px; }
+.keywords li { padding: 4px 11px; border-radius: 999px; background: var(--surface-2); font-size: 13.5px; }
+.keywords kbd { font-size: 11.5px; padding: 0 5px; background: var(--surface); }
+
+.links { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.links li { display: flex; flex-direction: column; gap: 1px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.links li:hover { border-color: var(--accent); }
+.links a { font-weight: 600; text-decoration: none; color: var(--text); }
+.links a::after { content: " ↗"; color: var(--accent); }
+.links a:not([target])::after { content: " →"; }
+.links span { color: var(--text-muted); font-size: 13px; }
+.links li:has(a:hover) { border-color: var(--accent); }
+
+@media (max-width: 800px) {
+  .page-material .topbar { flex-wrap: nowrap; }
+  .page-material .brand { width: auto; margin: 0; }
+  .site-nav { margin-left: auto; }
+  .topic { padding: 18px 16px 18px; }
+}
